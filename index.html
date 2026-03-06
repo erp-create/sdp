@@ -1,0 +1,3232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grades Module</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+      /* ===== Scoped Styles ===== */
+      #grades-module-root {
+        font-family: Arial, sans-serif;
+      }
+
+      .gm-topbar {
+        background: #007bed;
+        color: #fff;
+        padding: 12px 20px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .gm-container {
+        padding: 20px 30px;
+        background: #f3f3f3;
+        min-height: 100vh;
+      }
+
+      .gm-heading {
+        margin-bottom: 15px;
+      }
+
+      .gm-card {
+        background: #fff;
+        padding: 15px;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .gm-select {
+        padding: 8px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        min-width: 130px;
+      }
+
+      .gm-select:hover {
+        border-color: #0070d8;
+      }
+
+      .gm-btn {
+        padding: 9px 18px;
+        border: none;
+        background: #007bed;
+        color: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 200;
+        margin-left: 10px;
+      }
+
+      .gm-disabled {
+        background: #c9c9c9;
+        cursor: not-allowed;
+      }
+
+      .gm-content {
+        margin-top: 20px;
+        height: 220px;
+        background: #fff;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #777;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        text-align: center;
+        padding: 10px;
+      }
+
+      /* ===== Filling Screen Layout ===== */
+
+      .gm-fill-wrapper {
+        display: flex;
+        height: 500px;
+      }
+
+      /* LEFT PANEL */
+      .gm-student-panel {
+        width: 260px;
+        border-right: 1px solid #ddd;
+        background: #f7f7f7;
+      }
+
+      .gm-student-header {
+        padding: 12px;
+        font-weight: bold;
+        border-bottom: 1px solid #ddd;
+      }
+
+      .gm-student-list {
+        height: calc(100% - 45px);
+        overflow-y: auto;
+      }
+
+      .gm-student-item {
+        padding: 12px;
+        border-bottom: 1px solid #e5e5e5;
+        cursor: pointer;
+      }
+
+      .gm-student-item.active {
+        background: #007bed;
+        color: #fff;
+      }
+
+      .gm-student.active .gm-student-name,
+      .gm-student.active .gm-student-id {
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .gm-student-item .roll {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+
+      /* RIGHT PANEL */
+      .gm-info-panel {
+        flex: 1;
+        padding: 20px;
+        background: #fff;
+      }
+
+      /* Student info */
+      .gm-info-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+
+      .gm-info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      /* Category box */
+      .gm-category-box {
+        border: 1px solid #ddd;
+        padding: 15px;
+        border-radius: 6px;
+        background: #fafafa;
+      }
+
+      .gm-grade-placeholder {
+        margin-top: 15px;
+        padding: 20px;
+        background: #f0f4f8;
+        border-radius: 6px;
+        text-align: center;
+      }
+      /* ===== Exact ERP-style Student Info Bar ===== */
+
+      .gm-info-bar {
+        background: #f1f1f1;
+        border: 1px solid #ddd;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+      }
+
+      /* Student name */
+      .gm-info-name {
+        font-weight: 700;
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+
+      /* Inline fields row */
+      .gm-info-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 25px;
+        font-size: 13px;
+        color: #444;
+      }
+
+      .gm-info-fields span b {
+        margin-right: 6px;
+        color: #666;
+        font-weight: 600;
+      }
+      /* ===== FULL ERP MATCH ===== */
+
+      .gm-fill-root {
+        padding: 0;
+        height: auto;
+        background: transparent;
+      }
+
+      /* layout */
+      .gm-layout {
+        display: flex;
+        height: calc(100vh - 120px);
+        background: #f5f5f5;
+        border: 1px solid #ddd;
+      }
+
+      /* LEFT PANEL */
+      .gm-left {
+        width: 260px;
+        background: #fafafa;
+        border-right: 1px solid #ddd;
+      }
+
+      .gm-left-title {
+        padding: 18px;
+        font-weight: 600;
+        border-bottom: 1px solid #ddd;
+        color: #000000;
+      }
+
+      .gm-student-scroll {
+        max-height: auto;
+        overflow-y: auto;
+      }
+
+      .gm-student {
+        padding: 14px;
+        border-bottom: 1px solid #eee;
+        cursor: pointer;
+        background: #fff;
+      }
+
+      .gm-student.active {
+        background: #007bed;
+        color: #000000;
+      }
+
+      .gm-student-name {
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      .gm-student-id {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+
+      /* RIGHT SIDE */
+      .gm-right {
+        flex: 1;
+        padding: 10px;
+        background: #f5f5f5;
+
+        overflow-y: auto;
+        height: 100%;
+      }
+
+      /* HEADER CARD */
+      .gm-erp-card {
+        background: #eeeeee;
+        border: 1px solid #d6d6d6;
+        padding: 14px 18px;
+        margin-bottom: 18px;
+      }
+
+      .gm-erp-title {
+        text-align: center;
+        font-weight: 700;
+        font-size: 18px;
+        margin-bottom: 10px;
+        color: #444;
+      }
+
+      .gm-erp-row {
+        display: flex;
+        gap: 28px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: #444;
+      }
+
+      .gm-erp-row b {
+        color: #666;
+        margin-right: 6px;
+      }
+
+      /* MAIN CATEGORY CARD */
+      .gm-erp-main {
+        background: #ffffff;
+        border: 1px solid #d6d6d6;
+        padding: 28px 20px;
+        text-align: center;
+        border-radius: 4px;
+      }
+
+      .gm-cat-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: #000000;
+        align-items: flex-start;
+        justify-content: flex-start;
+      }
+
+      .gm-cat-sub {
+        color: #666;
+        margin-bottom: 18px;
+        font-size: 15px;
+        border-bottom: 2px solid #f6f6f6;
+        padding-bottom: 12px;
+      }
+
+      .gm-placeholder {
+        background: #dfe4ea;
+        padding: 18px;
+        border-radius: 6px;
+        color: #666;
+      }
+
+      /* ===== FIXED STUDENT INFO BAR ===== */
+      .gm-erp-header-final {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+
+        background: #ffffff;
+        border: 1px solid #c8c8c8;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+
+        border-radius: 6px;
+      }
+
+      /* LEFT NAME */
+      .gm-erp-name-left {
+        font-weight: 700;
+        font-size: 18px;
+        color: #333;
+        white-space: nowrap;
+      }
+
+      /* RIGHT INFO */
+      .gm-erp-info-right {
+        display: flex;
+        gap: 24px;
+        font-size: 13px;
+        color: #444;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        text-align: right;
+      }
+
+      .gm-erp-info-right span {
+        white-space: nowrap;
+      }
+
+      .gm-erp-info-right b {
+        color: #666;
+        margin-right: 6px;
+        font-weight: 600;
+      }
+
+      /* ===== FINAL ERP SANthiya ALIGNMENT ===== */
+
+      .gm-santhiya-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 10px;
+      }
+
+      /* card */
+      .gm-santhiya-row {
+        background: #fcfcfc;
+        border: 1px solid #d6d6d6;
+        padding: 18px 22px;
+        border-radius: 8px;
+      }
+
+      /* top line */
+      .gm-santhiya-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      /* title */
+      .gm-santhiya-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #000000;
+        margin-bottom: 10px;
+      }
+
+      /* grade */
+      .gm-santhiya-grade {
+        font-weight: 300;
+        color: #0084ff;
+      }
+
+      /* body column — FORCE LEFT ALIGN */
+      .gm-santhiya-body {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start; /* ← KEY FIX */
+        text-align: left; /* ← KEY FIX */
+      }
+
+      /* yes/no */
+      /* spacing between Yes/No and hint */
+      .gm-santhiya-yn {
+        display: flex;
+        gap: 22px;
+        margin-bottom: 6px; /* increased from 4px */
+      }
+
+      /* hint alignment + spacing */
+      .gm-santhiya-hint {
+        font-size: 16px;
+        color: #898989;
+        margin-bottom: 10px; /* more breathing space */
+        line-height: 1.4;
+      }
+
+      /* levels spacing like ERP */
+      .gm-santhiya-levels {
+        display: flex;
+        gap: 26px; /* slightly wider */
+        margin-top: 2px;
+      }
+
+      /* ===== Custom ERP Dropdown ===== */
+
+      .gm-dd {
+        position: relative;
+        min-width: 130px;
+        font-size: 13px;
+      }
+
+      /* closed box */
+      .gm-dd-control {
+        background: #fafafa;
+        border: 1px solid #dcdcdc;
+        padding: 10px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .gm-dd-control::after {
+        content: "▾";
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 20px;
+        color: #aaaaaa;
+        pointer-events: none;
+      }
+
+      /* dropdown list */
+      .gm-dd-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border: 1px solid #dcdcdc;
+        border-radius: 4px;
+        margin-top: 4px;
+        display: none;
+        max-height: 180px;
+        overflow-y: auto;
+        z-index: 50;
+      }
+
+      /* items */
+      .gm-dd-item {
+        padding: 8px 10px;
+        cursor: pointer;
+      }
+
+      /* ✅ HOVER COLOR (now works) */
+      .gm-dd-item:hover {
+        background: #efefef;
+      }
+
+      /* selected */
+      .gm-dd-item.selected {
+        background: #c7dcff;
+      }
+      .gm-santhiya-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+
+        border-bottom: 1px solid #e3e3e3; /* ← light grey line */
+        padding-bottom: 8px; /* spacing above the line */
+      }
+
+      .gm-santhiya-levels {
+        display: flex;
+        gap: 26px;
+        margin-top: 2px;
+        align-items: center;
+        position: relative;
+      }
+
+      /* clear button style */
+      .gm-clear-btn {
+        margin-left: auto; /* push to right */
+        background-color: #ffffff;
+        border: 1px solid #b5b5b5;
+        padding: 10px 10px;
+        font-size: 12px;
+        color: #000000;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .gm-clear-btn:hover {
+        background: #007bed;
+        color: #ffffff;
+        border: 1px solid #007bed;
+      }
+
+      /* ===== Remarks Section (Aligned with ERP cards) ===== */
+      .gm-remarks-box {
+        margin-top: 16px;
+        background: #fcfcfc;
+        border: 1px solid #d6d6d6;
+        border-radius: 8px;
+        padding: 18px 22px; /* same as .gm-santhiya-row */
+        text-align: left;
+      }
+
+      .gm-remarks-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #000;
+        margin-bottom: 10px;
+      }
+
+      /* full width textarea aligned with card padding */
+      .gm-remarks-textarea {
+        width: 100%;
+        min-height: 90px;
+        resize: vertical;
+
+        border: 1px solid #cfcfcf;
+        border-radius: 6px;
+        padding: 12px;
+
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+        box-sizing: border-box; /* ⭐ prevents overflow misalignment */
+      }
+
+      .gm-remarks-textarea:focus {
+        outline: none;
+        border-color: #007bed;
+      }
+
+      /* Final submit container */
+      .gm-final-submit-wrap {
+        margin-top: 18px;
+        display: flex;
+        justify-content: center; /* right aligned like ERP */
+      }
+
+      /* Final submit button */
+      .gm-final-submit-btn {
+        background: #007bed;
+        color: #fff;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .gm-final-submit-btn:hover {
+        background: #0063c7;
+      }
+
+      /* ===== MUSIC WRAPPER ===== */
+      /* ===== MUSIC WRAPPER ===== */
+      .gm-music-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 18px; /* more breathing between sections */
+        margin-top: 8px;
+      }
+
+      /* ===== COMMON CARD ===== */
+      .gm-music-card {
+        background: #ffffff;
+        border: 1px solid #dcdcdc;
+        border-radius: 8px;
+        padding: 18px 20px; /* balanced padding */
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      }
+
+      /* ===== CARD HEADING ===== */
+      .gm-music-head {
+        font-size: 18px;
+        font-weight: 700;
+        color: #222;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #e9e9e9;
+        justify-self: start;
+        align-items: start; /* softer divider */
+      }
+
+      /* ===== INSTRUMENT GRID ===== */
+      /* ===== INSTRUMENT GRID — FIXED ERP UI ===== */
+      .gm-music-inst-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 14px; /* proper breathing */
+        margin-top: 6px;
+      }
+
+      /* each instrument becomes a mini card */
+      .gm-music-inst-item {
+        border: 1px solid #e5e5e5;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #fafafa;
+
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        transition: all 0.15s ease;
+      }
+
+      .gm-music-inst-item:hover {
+        border-color: #cfd8ff;
+        background: #f7f9ff;
+      }
+
+      /* checkbox row */
+      .gm-music-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+      }
+
+      /* ===== LEVELS BELOW CHECKBOX (no overlap) ===== */
+      .gm-music-levels {
+        display: none;
+        flex-direction: column; /* vertical stack */
+        gap: 4px;
+        padding-left: 0px; /* indent under checkbox */
+        font-size: 12px;
+        color: #555;
+      }
+
+      .gm-music-levels label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      /* ===== PARTICIPATION GRID ===== */
+      .gm-music-part-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 14px; /* equal spacing in all directions */
+      }
+
+      /* ===== PARTICIPATION CARD ===== */
+      .gm-music-part-item {
+        border: 1px solid #e4e4e4;
+        border-radius: 8px;
+        padding: 12px 14px;
+        font-size: 14px;
+        background: #ffffff;
+        transition: all 0.15s ease;
+      }
+
+      .gm-music-part-item:hover {
+        border-color: #cfd8ff;
+        background: #fafdff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      }
+
+      /* ===== PARTICIPATION TITLE ===== */
+      .gm-music-part-title {
+        font-weight: 600;
+        font-size: 16px;
+        color: #222222;
+        margin-bottom: 20px;
+        padding-bottom: 6px;
+        border-bottom: 2px solid #ececec;
+        justify-self: start;
+        align-self: start;
+      }
+
+      /* ===== YES / NO OPTIONS ===== */
+      .gm-music-part-options {
+        display: flex;
+        gap: 18px; /* clearer separation */
+        margin-top: 6px;
+      }
+
+      .gm-music-part-options label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        color: #444;
+        font-size: 13px;
+      }
+
+      .gm-music-part-options label:hover {
+        color: #007bed;
+      }
+
+      /* ===== REHAT MARYADA GRID ===== */
+
+      .gm-rehat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr); /* 3 × 3 layout */
+        gap: 16px;
+        margin-top: 10px;
+      }
+
+      /* responsive */
+      @media (max-width: 900px) {
+        .gm-rehat-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 520px) {
+        .gm-rehat-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* card */
+      .gm-rehat-card {
+        border: 1px solid #e3e3e3;
+        border-radius: 10px;
+        padding: 16px 18px;
+        background: #fcfcfc;
+        transition: all 0.15s ease;
+      }
+
+      /* hover like ERP */
+      .gm-rehat-card:hover {
+        border-color: #cfd8ff;
+        background: #f7f9ff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      }
+
+      /* title */
+      .gm-rehat-title {
+        font-weight: 600;
+        font-size: 16px;
+        margin-bottom: 30px;
+        color: #222;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e9e9e9;
+      }
+
+      /* yes/no row */
+      .gm-rehat-options {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        font-size: 13px;
+        color: #444;
+      }
+
+      .gm-rehat-options label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      .gm-rehat-options label:hover {
+        color: #007bed;
+      }
+
+      /* ===== ACTION AREA WRAPPER ===== */
+      .gm-action-area {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px; /* clean spacing between submit and download row */
+      }
+
+      /* ===== SUBMIT BUTTON ROW (CENTERED) ===== */
+      .gm-final-submit-wrap {
+        display: flex;
+        justify-content: center;
+      }
+
+      /* ===== PROGRESS + DOWNLOAD ROW (RIGHT SIDE) ===== */
+      .gm-download-wrap {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+      }
+
+      /* progress text */
+      .gm-progress-text {
+        font-size: 13px;
+        color: #555;
+        font-weight: 600;
+      }
+
+      /* download button */
+      .gm-download-btn {
+        background: #c9c9c9;
+        color: #fff;
+        border: none;
+        padding: 9px 16px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: not-allowed;
+        transition: 0.2s ease;
+      }
+
+      .gm-download-btn.enabled {
+        background: #007bed;
+        cursor: pointer;
+      }
+
+      .gm-download-btn.enabled:hover {
+        background: #0063c7;
+      }
+
+      /* ===== Modern Assessment Cards ===== */
+
+      .gm-assessment-wrapper {
+        display: flex;
+        gap: 30px;
+        margin-top: 20px;
+        justify-content: center;
+      }
+
+      .gm-assessment-card {
+        width: 220px;
+        height: 200px;
+        border-radius: 16px;
+        padding: 20px;
+        cursor: pointer;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: 0.25s ease;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      }
+
+      .gm-assessment-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+      }
+
+      .gm-card-spiritual {
+        background: linear-gradient(135deg, #007bed, #00b4ff);
+      }
+
+      .gm-card-music {
+        background: linear-gradient(135deg, #7b2ff7, #f107a3);
+      }
+
+      .gm-assessment-card.active {
+        outline: 4px solid rgba(255, 255, 255, 0.6);
+      }
+
+      .gm-card-title {
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .gm-card-desc {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+
+      /* dropdown section */
+      .gm-assessment-fields {
+        margin-top: 20px;
+        display: none;
+      }
+
+      /* ===== Selection Layout ===== */
+
+      /* FULL BACKGROUND */
+      .gm-selection-full {
+        min-height: calc(100vh - 60px);
+        background: #ffffff;
+        padding-top: 70px;
+        display: flex;
+        justify-content: center;
+      }
+
+      /* CENTERED COLUMN */
+      .gm-selection-inner {
+        width: 600px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* TITLE */
+      .gm-selection-title {
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 40px;
+        text-align: center;
+      }
+
+      /* ROW */
+      .gm-selection-row {
+        width: 100%;
+        display: flex;
+        gap: 20px;
+        margin-bottom: 45px;
+      }
+
+      /* subtitle */
+      .gm-selection-subtitle {
+        font-weight: 600;
+        margin-bottom: 25px;
+        text-align: center;
+      }
+
+      /* CARDS */
+      .gm-assessment-wrapper {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 45px;
+      }
+
+      .gm-assessment-card {
+        width: 280px;
+        height: 200px;
+        border-radius: 22px;
+        padding: 25px;
+        color: #fff;
+        cursor: pointer;
+        transition: 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+      }
+
+      .gm-assessment-card:hover {
+        transform: translateY(-8px);
+      }
+
+      .gm-assessment-card.active {
+        transform: scale(1.04);
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+      }
+
+      .gm-card-spiritual {
+        background: linear-gradient(135deg, #007bed, #00c6ff);
+      }
+
+      .gm-card-music {
+        background: linear-gradient(135deg, #8e2de2, #ff0080);
+      }
+
+      .gm-card-title {
+        font-size: 19px;
+        font-weight: 700;
+      }
+
+      .gm-card-desc {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+
+      .gm-card-count {
+        font-size: 12px;
+        opacity: 0.85;
+      }
+
+      /* DROPDOWN */
+      .gm-assessment-fields {
+        width: 100%;
+        margin-bottom: 40px;
+        display: none;
+      }
+
+      /* CONTINUE BUTTON */
+      .gm-continue-btn {
+        width: 100%;
+        height: 52px;
+        border: none;
+        border-radius: 12px;
+        background: #007bed;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s ease;
+      }
+
+      .gm-continue-btn:disabled {
+        background: #c7c7c7;
+        cursor: not-allowed;
+      }
+
+      .gm-continue-btn:not(:disabled):hover {
+        background: #0063c7;
+      }
+
+      /* Layout */
+      .gm-selection-full {
+        min-height: calc(100vh - 60px);
+        background: #f6f8fb;
+        padding-top: 80px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .gm-selection-inner {
+        width: 620px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* Title */
+      .gm-selection-title {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 50px;
+        text-align: center;
+      }
+
+      /* Cards */
+      .gm-assessment-wrapper {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 50px;
+        gap: 60px;
+      }
+
+      .gm-assessment-card {
+        width: 290px;
+        height: 220px;
+        border-radius: 22px;
+        padding: 30px;
+        color: #fff;
+        cursor: pointer;
+        transition: all 0.35s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+
+        border: 2px solid transparent;
+      }
+
+      .gm-assessment-card:hover {
+        transform: translateY(-8px);
+      }
+
+      .gm-assessment-card.active {
+        transform: scale(1.05);
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.18);
+      }
+
+      .gm-card-icon {
+        font-size: 32px;
+        margin-bottom: 10px;
+        opacity: 0.9;
+      }
+
+      .gm-card-spiritual {
+        background: linear-gradient(135deg, #007bed, #00c6ff);
+      }
+
+      .gm-card-music {
+        background: linear-gradient(135deg, #8e2de2, #ff0080);
+      }
+
+      .gm-card-title {
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .gm-card-desc {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+
+      .gm-card-count {
+        margin-top: auto;
+        font-size: 12px;
+        opacity: 0.85;
+      }
+
+      /* Step two */
+      .gm-step-two {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+      }
+
+      /* Button */
+      .gm-continue-btn {
+        width: 100%;
+        height: 52px;
+        border: none;
+        border-radius: 14px;
+        background: #007bed;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s ease;
+      }
+
+      .gm-continue-btn:disabled {
+        background: #c7c7c7;
+      }
+
+      /* Row layout */
+      .gm-step-row {
+        width: 100%;
+        display: flex;
+        gap: 20px;
+        margin: 40px 0;
+        align-items: center;
+      }
+
+      /* Equal width dropdowns */
+      .gm-step-row .gm-dd {
+        flex: 1;
+      }
+
+      /* Cards */
+      .gm-assessment-card {
+        width: 290px;
+        height: 220px;
+        border-radius: 22px;
+        padding: 28px;
+        color: #fff;
+        cursor: pointer;
+        transition: 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+      }
+
+      .gm-card-icon {
+        margin-bottom: 5px;
+      }
+
+      /* MAIN TITLE */
+      .gm-main-title {
+        font-size: 30px;
+        font-weight: 700;
+        margin-bottom: 40px;
+        text-align: center;
+      }
+
+      /* Faded Section Subtitles */
+      .gm-section-subtitle {
+        width: 100%;
+        font-size: 14px;
+        font-weight: 600;
+        color: #7a7a7a;
+        margin-bottom: 20px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+      }
+
+      /* Step Row */
+      .gm-step-row {
+        width: 100%;
+        display: flex;
+        gap: 20px;
+        margin-bottom: 40px;
+        align-items: center;
+      }
+
+      .gm-step-row .gm-dd {
+        flex: 1;
+      }
+
+      /* Cards refined */
+      .gm-assessment-card {
+        width: 290px;
+        height: 220px;
+        border-radius: 22px;
+        padding: 30px;
+        color: #fff;
+        cursor: pointer;
+        transition: 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+      }
+
+      .gm-card-icon {
+        opacity: 0.9;
+      }
+
+      .gm-card-title {
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .gm-card-desc {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+
+      .gm-card-count {
+        margin-top: auto;
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .gm-assessment-card.selected {
+        border: 2px solid rgba(255, 255, 255, 0.6);
+
+        box-shadow:
+          0 0 0 6px rgba(0, 123, 237, 0.08),
+          0 25px 50px rgba(0, 0, 0, 0.12);
+
+        transform: translateY(-4px);
+      }
+
+      .gm-step-row {
+        width: 100%;
+        display: flex;
+        gap: 20px;
+        margin-bottom: 40px;
+        align-items: center;
+
+        padding: 24px 28px;
+        border-radius: 18px;
+
+        background: rgba(255, 255, 255, 0.4);
+
+        border: 1px solid rgba(0, 0, 0, 0.06);
+
+        backdrop-filter: blur(6px);
+      }
+
+      /* ===== Spiritual Tabs ===== */
+
+      .gm-spiritual-tabs {
+        margin-top: 10px;
+      }
+
+      /* ===== Spiritual Tabs (Centered + Modern) ===== */
+
+      .gm-spiritual-tabs {
+        margin-top: 10px;
+      }
+
+      /* Center container */
+      /* ===== Glass / Soft Modern Tabs ===== */
+
+      .gm-spiritual-tabs {
+        margin-top: 10px;
+      }
+
+      /* Centered glass container */
+      .gm-tab-header {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+
+        margin-bottom: 32px;
+        padding: 10px;
+
+        background: rgba(255, 255, 255, 0.45);
+        border-radius: 50px;
+
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+
+        border: 1px solid rgba(255, 255, 255, 0.6);
+
+        box-shadow:
+          0 8px 30px rgba(0, 0, 0, 0.06),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      }
+
+      /* Base tab */
+      .gm-tab-btn {
+        background: transparent;
+        border: none;
+        padding: 12px 32px;
+
+        font-size: 15px;
+        font-weight: 600;
+        color: #444;
+
+        border-radius: 40px;
+        cursor: pointer;
+
+        transition: all 0.3s ease;
+      }
+
+      /* Hover effect */
+      .gm-tab-btn:hover {
+        background: rgba(255, 255, 255, 0.6);
+      }
+
+      /* Active glass pill */
+      .gm-tab-btn.active {
+        background: linear-gradient(
+          135deg,
+          rgba(0, 123, 237, 0.9),
+          rgba(0, 180, 255, 0.9)
+        );
+
+        color: #fff;
+
+        box-shadow:
+          0 6px 18px rgba(0, 123, 237, 0.25),
+          inset 0 1px 0 rgba(255, 255, 255, 0.4);
+
+        transform: translateY(-2px);
+      }
+
+      .gm-modern-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid #e6e6e6;
+        border-radius: 10px;
+        background: #fafafa;
+        cursor: pointer;
+        transition: 0.2s ease;
+      }
+
+      .gm-modern-check:hover {
+        border-color: #007bed;
+        background: #f0f7ff;
+      }
+
+      .gm-modern-input {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #dcdcdc;
+        margin-top: 6px;
+      }
+
+      .gm-modern-input:focus {
+        outline: none;
+        border-color: #007bed;
+      }
+
+      .gm-performance-box {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #eaeaea;
+
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: all 0.35s ease;
+      }
+
+      .gm-performance-box.active {
+        max-height: 300px;
+        opacity: 1;
+      }
+
+      .gm-performance-title {
+        font-weight: 600;
+        font-size: 16px;
+        margin-bottom: 25px;
+        color: #333;
+      }
+
+      .gm-performance-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+      }
+
+      /* Sub text next to heading */
+      .gm-mark-sub {
+        font-size: 13px;
+        font-weight: 500;
+        color: #888;
+        margin-left: 6px;
+      }
+
+      /* Label */
+      .gm-mark-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+      }
+
+      /* Bigger input */
+      .gm-mark-input {
+        width: 120px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #dcdcdc;
+        padding: 0 12px;
+        font-size: 15px;
+        font-weight: 600;
+        transition: 0.2s ease;
+      }
+
+      /* Focus */
+      .gm-mark-input:focus {
+        outline: none;
+        border-color: #007bed;
+        box-shadow: 0 0 0 3px rgba(0, 123, 237, 0.1);
+      }
+
+      /* /50 text */
+      .gm-mark-total {
+        font-size: 14px;
+        font-weight: 600;
+        color: #666;
+      }
+
+      /* MARKS SECTION FIXED ALIGNMENT */
+
+      .gm-marks-grid {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 50px;
+        margin-top: 12px;
+        padding: 0 10px; /* creates balanced left-right spacing */
+      }
+
+      .gm-mark-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center; /* center label + input together */
+        gap: 10px;
+        width: 220px; /* fixed block width */
+      }
+
+      .gm-mark-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        text-align: center;
+      }
+
+      .gm-mark-input-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .gm-mark-input {
+        width: 140px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #dcdcdc;
+        padding: 0 12px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .gm-mark-total {
+        font-size: 14px;
+        font-weight: 600;
+        color: #555;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Safe Mount Point -->
+    <div id="grades-module-root"></div>
+
+    <script>
+      class GradesModule {
+        constructor(rootId) {
+          this.root = document.getElementById(rootId);
+          if (!this.root) return;
+
+          this.renderSelectionScreen();
+        }
+
+        renderSelectionScreen() {
+          this.root.innerHTML = `
+    <div class="gm-topbar">
+      <div>☰ Home / Teacher Module</div>
+      <div>Gaurav Sharma</div>
+    </div>
+
+    <div class="gm-selection-full">
+      <div class="gm-selection-inner">
+
+        <!-- MAIN HEADING -->
+        <div class="gm-main-title">
+          Spiritual Development Program
+        </div>
+
+        <!-- SUB HEADING 1 -->
+        <div class="gm-section-subtitle">
+          Select Assessment
+        </div>
+
+        <!-- CARDS -->
+        <div class="gm-assessment-wrapper">
+
+          <!-- Spiritual -->
+          <div class="gm-assessment-card gm-card-spiritual" data-type="Spiritual">
+            <div class="gm-card-icon">
+              <!-- Outline Dove Icon -->
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12c4-8 14-8 18 0"/>
+                <path d="M7 12l-2 5 5-2"/>
+                <path d="M17 12l2 5-5-2"/>
+              </svg>
+            </div>
+            <div class="gm-card-title">Spiritual Assessment</div>
+            <div class="gm-card-desc">Santhiya + Rehat Maryada</div>
+            <div class="gm-card-count">4 Assessments</div>
+          </div>
+
+          <!-- Music -->
+          <div class="gm-assessment-card gm-card-music" data-type="Music">
+            <div class="gm-card-icon">
+              <!-- Outline Music Icon -->
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/>
+                <circle cx="6" cy="18" r="3"/>
+                <circle cx="18" cy="16" r="3"/>
+              </svg>
+            </div>
+            <div class="gm-card-title">Music Assessment</div>
+            <div class="gm-card-desc">Instruments + Participation</div>
+            <div class="gm-card-count">2 Assessments</div>
+          </div>
+
+        </div>
+
+        <!-- SUB HEADING 2 -->
+        <div class="gm-section-subtitle">
+          Select Class, Section and Assessment Type
+        </div>
+
+        <!-- ONE ROW -->
+        <div id="gmStepTwo" class="gm-step-row" style="display:none">
+          ${this.select("class", ["IX", "X", "XI"])}
+          ${this.select("section", ["A", "B", "C"])}
+          <div id="gmAssessmentFields"></div>
+        </div>
+
+        <button id="gmProceed" class="gm-continue-btn" disabled>
+          Continue ➤ 
+        </button>
+
+      </div>
+    </div>
+  `;
+
+          this.attachModernEvents();
+        }
+
+        attachModernEvents() {
+          const cards = this.root.querySelectorAll(".gm-assessment-card");
+          const stepRow = this.root.querySelector("#gmStepTwo");
+          const fieldBox = this.root.querySelector("#gmAssessmentFields");
+          const proceedBtn = this.root.querySelector("#gmProceed");
+
+          let selectedType = null;
+
+          cards.forEach((card) => {
+            card.onclick = () => {
+              cards.forEach((c) => c.classList.remove("active"));
+              card.classList.add("active");
+
+              selectedType = card.dataset.type;
+
+              stepRow.style.display = "flex";
+
+              if (selectedType === "Music") {
+                fieldBox.innerHTML = this.select("assessment", ["MA1", "MA2"]);
+              } else {
+                fieldBox.innerHTML = this.select("assessment", [
+                  "SA1",
+                  "SA2",
+                  "SA3",
+                  "SA4",
+                ]);
+              }
+
+              this.activateDropdowns();
+              validate();
+            };
+          });
+
+          const validate = () => {
+            const classSelected = this.root.querySelector(
+              '[data-field="class"] .selected',
+            );
+            const sectionSelected = this.root.querySelector(
+              '[data-field="section"] .selected',
+            );
+            const assessSelected = this.root.querySelector(
+              '[data-field="assessment"] .selected',
+            );
+
+            const valid =
+              classSelected &&
+              sectionSelected &&
+              assessSelected &&
+              selectedType;
+            proceedBtn.disabled = !valid;
+          };
+
+          this.root.addEventListener("click", validate);
+
+          proceedBtn.onclick = () => {
+            const values = {
+              class: this.root.querySelector('[data-field="class"] .selected')
+                .textContent,
+              section: this.root.querySelector(
+                '[data-field="section"] .selected',
+              ).textContent,
+              assessment: this.root.querySelector(
+                '[data-field="assessment"] .selected',
+              ).textContent,
+              category: selectedType,
+            };
+
+            if (window.GradesModuleExtension?.onProceed) {
+              // 🔥 REPLACE entire selection screen
+              window.GradesModuleExtension.onProceed(values, this.root);
+            }
+          };
+        }
+        bindValidation(selectedType) {
+          const proceedBtn = this.root.querySelector("#gmProceed");
+
+          const validate = () => {
+            const classSelected = this.root.querySelector(
+              '[data-field="class"] .selected',
+            );
+            const sectionSelected = this.root.querySelector(
+              '[data-field="section"] .selected',
+            );
+            const assessSelected = this.root.querySelector(
+              '[data-field="assessment"] .selected',
+            );
+
+            const valid =
+              classSelected &&
+              sectionSelected &&
+              assessSelected &&
+              selectedType;
+
+            proceedBtn.disabled = !valid;
+          };
+
+          this.root.addEventListener("click", validate);
+
+          proceedBtn.onclick = () => {
+            const values = {
+              class: this.root.querySelector('[data-field="class"] .selected')
+                .textContent,
+              section: this.root.querySelector(
+                '[data-field="section"] .selected',
+              ).textContent,
+              assessment: this.root.querySelector(
+                '[data-field="assessment"] .selected',
+              ).textContent,
+              category: selectedType,
+            };
+
+            if (window.GradesModuleExtension?.onProceed) {
+              window.GradesModuleExtension.onProceed(
+                values,
+                this.root.querySelector("#gmContent"),
+              );
+            }
+          };
+        }
+
+        activateDropdowns() {
+          this.root.querySelectorAll(".gm-dd").forEach((dd) => {
+            const control = dd.querySelector(".gm-dd-control");
+            const menu = dd.querySelector(".gm-dd-menu");
+
+            control.onclick = () => {
+              this.root.querySelectorAll(".gm-dd-menu").forEach((m) => {
+                if (m !== menu) m.style.display = "none";
+              });
+              menu.style.display =
+                menu.style.display === "block" ? "none" : "block";
+            };
+
+            menu.querySelectorAll(".gm-dd-item").forEach((item) => {
+              item.onclick = () => {
+                menu
+                  .querySelectorAll(".gm-dd-item")
+                  .forEach((i) => i.classList.remove("selected"));
+                item.classList.add("selected");
+                control.textContent = item.textContent;
+                menu.style.display = "none";
+              };
+            });
+          });
+
+          document.addEventListener("click", (e) => {
+            if (!e.target.closest(".gm-dd")) {
+              document
+                .querySelectorAll(".gm-dd-menu")
+                .forEach((m) => (m.style.display = "none"));
+            }
+          });
+        }
+        select(name, options) {
+          return `
+    <div class="gm-dd" data-field="${name}">
+      <div class="gm-dd-control">
+  ${name.charAt(0).toUpperCase() + name.slice(1)}
+</div>
+      <div class="gm-dd-menu">
+        ${options.map((o) => `<div class="gm-dd-item">${o}</div>`).join("")}
+      </div>
+    </div>
+  `;
+        }
+
+        attachEvents() {
+          const dropdowns = this.root.querySelectorAll(".gm-dd");
+          const proceedBtn = this.root.querySelector("#gmProceed");
+          const content = this.root.querySelector("#gmContent");
+
+          const validate = () => {
+            const classSelected = this.root.querySelector(
+              '[data-field="class"] .selected',
+            );
+            const sectionSelected = this.root.querySelector(
+              '[data-field="section"] .selected',
+            );
+            const spiritualSelected = this.root.querySelector(
+              '[data-field="assessment_spiritual"] .selected',
+            );
+            const musicSelected = this.root.querySelector(
+              '[data-field="assessment_music"] .selected',
+            );
+
+            const valid =
+              classSelected &&
+              sectionSelected &&
+              (spiritualSelected || musicSelected);
+
+            proceedBtn.disabled = !valid;
+            proceedBtn.classList.toggle("gm-disabled", !valid);
+          };
+
+          dropdowns.forEach((dd) => dd.addEventListener("click", validate));
+
+          proceedBtn.addEventListener("click", () => {
+            const values = {};
+
+            values.class = this.root.querySelector(
+              '[data-field="class"] .selected',
+            )?.textContent;
+            values.section = this.root.querySelector(
+              '[data-field="section"] .selected',
+            )?.textContent;
+
+            const spiritual = this.root.querySelector(
+              '[data-field="assessment_spiritual"] .selected',
+            );
+            const music = this.root.querySelector(
+              '[data-field="assessment_music"] .selected',
+            );
+
+            if (music) {
+              values.category = "Music";
+              values.assessment = music.textContent;
+            } else {
+              values.category = "Spiritual";
+              values.assessment = spiritual.textContent;
+            }
+
+            if (window.GradesModuleExtension?.onProceed) {
+              window.GradesModuleExtension.onProceed(values, content);
+            }
+          });
+
+          /* ===== Custom dropdown logic ===== */
+          this.root.querySelectorAll(".gm-dd").forEach((dd) => {
+            const control = dd.querySelector(".gm-dd-control");
+            const menu = dd.querySelector(".gm-dd-menu");
+
+            control.onclick = () => {
+              this.root.querySelectorAll(".gm-dd-menu").forEach((m) => {
+                if (m !== menu) m.style.display = "none";
+              });
+              menu.style.display =
+                menu.style.display === "block" ? "none" : "block";
+            };
+
+            menu.querySelectorAll(".gm-dd-item").forEach((item) => {
+              item.onclick = () => {
+                menu
+                  .querySelectorAll(".gm-dd-item")
+                  .forEach((i) => i.classList.remove("selected"));
+                item.classList.add("selected");
+                control.textContent = item.textContent;
+                menu.style.display = "none";
+              };
+            });
+          });
+
+          /* close on outside click */
+          document.addEventListener("click", (e) => {
+            if (!e.target.closest(".gm-dd")) {
+              document
+                .querySelectorAll(".gm-dd-menu")
+                .forEach((m) => (m.style.display = "none"));
+            }
+          });
+        }
+      }
+
+      /* Initialize safely */
+      document.addEventListener("DOMContentLoaded", () => {
+        new GradesModule("grades-module-root");
+      });
+    </script>
+
+    <!-- ===== FUTURE FEATURES (ADD BELOW, DO NOT TOUCH ABOVE) ===== -->
+    <script>
+      window.GradesModuleExtension = {
+        dataStore: {},
+
+        students: [
+          {
+            id: "7999",
+            name: "GUNVEEN KOUR (LOCAL)",
+            gender: "Female",
+            father: "HARMINDER SINGH",
+            mother: "HARPREET KOUR",
+            mobile: "9816040998",
+          },
+          {
+            id: "8380",
+            name: "MANJOT KAUR",
+            gender: "Female",
+            father: "KARMJIT SINGH(MOTHER NOT ALLOWED)",
+            mother: "BALJEET KAUR",
+            mobile: "8360726193",
+          },
+          {
+            id: "8708",
+            name: "TRIPT KAUR",
+            gender: "Female",
+            father: "HARJINDER SINGH",
+            mother: "JASPREET KAUR",
+            mobile: "9876123450",
+          },
+          {
+            id: "9965",
+            name: "SIMRANPREET KAUR",
+            gender: "Female",
+            father: "GURMEET SINGH",
+            mother: "PARAMJIT KAUR",
+            mobile: "9876543210",
+          },
+          {
+            id: "9983",
+            name: "AGAMVEER KAUR",
+            gender: "Female",
+            father: "HARJINDER SINGH",
+            mother: "JASPREET KAUR",
+            mobile: "9123456780",
+          },
+          {
+            id: "10176",
+            name: "BALJOT KAUR",
+            gender: "Female",
+            father: "SURINDER SINGH",
+            mother: "MANJEET KAUR",
+            mobile: "9012345678",
+          },
+          {
+            id: "10388",
+            name: "ANANTVEER KAUR",
+            gender: "Female",
+            father: "DALJEET SINGH",
+            mother: "HARNOOR KAUR",
+            mobile: "9345678123",
+          },
+          {
+            id: "10421",
+            name: "GURNOOR KAUR",
+            gender: "Female",
+            father: "AMARJIT SINGH",
+            mother: "NAVDEEP KAUR",
+            mobile: "9456781230",
+          },
+          {
+            id: "10502",
+            name: "HARNOOR KAUR",
+            gender: "Female",
+            father: "INDERPAL SINGH",
+            mother: "RAJVEER KAUR",
+            mobile: "9567812304",
+          },
+          {
+            id: "10611",
+            name: "JASNOOR KAUR",
+            gender: "Female",
+            father: "KULDEEP SINGH",
+            mother: "GURLEEN KAUR",
+            mobile: "9678123045",
+          },
+        ],
+
+        onProceed(values, container) {
+          this.values = values;
+
+          container.className = "gm-fill-root";
+          container.innerHTML = `
+      <div class="gm-layout">
+
+        <!-- LEFT STUDENT LIST -->
+        <div class="gm-left">
+          <div class="gm-left-title">Student List</div>
+          <div class="gm-student-scroll">
+            ${this.students
+              .map(
+                (s, i) => `
+              <div class="gm-student ${i === 0 ? "active" : ""}" data-id="${s.id}">
+                <div class="gm-student-name">${s.name}</div>
+                <div class="gm-student-id">${s.id}</div>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <!-- RIGHT CONTENT -->
+        <div class="gm-right" id="gmRightPanel"></div>
+
+      </div>
+    `;
+
+          this.attachEvents();
+          this.renderStudent(this.students[0]);
+        },
+
+        attachEvents() {
+          document.querySelectorAll(".gm-student").forEach((el) => {
+            el.onclick = () => {
+              document
+                .querySelectorAll(".gm-student")
+                .forEach((e) => e.classList.remove("active"));
+              el.classList.add("active");
+
+              const st = this.students.find((s) => s.id === el.dataset.id);
+              this.renderStudent(st);
+            };
+          });
+        },
+
+        renderStudent(student) {
+          if (!this.dataStore[student.id]) {
+            this.dataStore[student.id] = {
+              santhiya: {},
+              music: {
+                instruments: {},
+                samagams: "",
+                performance: "",
+                achievements: {},
+                qualities: {},
+                exam: "",
+                july: "",
+                november: "",
+              },
+              rehat: {},
+
+              remarks: {
+                santhiya: "",
+                music: "",
+                rehat: "",
+              },
+
+              submitted: {
+                santhiya: false,
+                music: false,
+                rehat: false,
+              },
+            };
+          }
+
+          const panel = document.getElementById("gmRightPanel");
+
+          panel.innerHTML = `
+     
+     <!-- ERP HEADER FINAL -->
+<div class="gm-erp-header-final">
+
+  <!-- LEFT: NAME -->
+  <div class="gm-erp-name-left">
+    ${student.name} (${student.id})
+  </div>
+
+  <!-- RIGHT: INFO -->
+  <div class="gm-erp-info-right">
+    <span><b>Gender</b> ${student.gender}</span>
+    <span><b>Father Name</b> ${student.father}</span>
+    <span><b>Mother Name</b> ${student.mother}</span>
+    <span><b>Mobile</b> ${student.mobile}</span>
+    <span><b>Aadhaar</b> ${student.aadhaar}</span>
+  </div>
+
+</div>
+
+
+      <!-- CATEGORY BOX -->
+      <div class="gm-erp-main">
+
+        <div class="gm-cat-title">
+          ${this.values.category} Assessment
+        </div>
+
+        <div class="gm-cat-sub">
+          Class ${this.values.class} ${this.values.section} — ${this.values.assessment}
+        </div>
+
+      ${
+        this.values.category === "Spiritual"
+          ? this.renderSpiritualTabs(student)
+          : this.values.category === "Music"
+            ? this.renderMusicFields(student)
+            : this.values.category === "Rehat Maryada"
+              ? this.renderRehatMaryadaFields(student)
+              : `<div class="gm-placeholder">
+          Grading fields for <b>${this.values.category}</b> will come here next.
+        </div>`
+      }
+<div class="gm-remarks-box">
+  <div class="gm-remarks-title">Special Remarks</div>
+  <textarea
+    class="gm-remarks-textarea"
+    placeholder="Enter your remarks here... "
+  ></textarea>
+</div>
+
+<div class="gm-final-submit-wrap">
+  <button class="gm-final-submit-btn">Submit all grades</button>
+</div>
+
+<div class="gm-download-wrap">
+  <div class="gm-progress-text">Filled 0 out of 3</div>
+  <button class="gm-download-btn" disabled>Download Report PDF</button>
+</div>
+
+      </div>
+    `;
+          if (this.values.category === "Spiritual") {
+            const tabBtns = panel.querySelectorAll(".gm-tab-btn");
+            const tabContent = panel.querySelector("#gmTabContent");
+
+            tabBtns.forEach((btn) => {
+              btn.onclick = () => {
+                tabBtns.forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+
+                if (btn.dataset.tab === "santhiya") {
+                  tabContent.innerHTML = this.renderSanthiyaFields(student);
+                  this.afterRenderSanthiya(student);
+                } else {
+                  tabContent.innerHTML = this.renderRehatMaryadaFields(student);
+                  this.afterRenderRehatMaryada(student);
+                }
+              };
+            });
+
+            this.afterRenderSanthiya(student);
+          }
+          const submitBtn = panel.querySelector(".gm-final-submit-btn");
+
+          submitBtn.onclick = () => {
+            const section = this.getSectionKey();
+
+            this.dataStore[student.id].submitted[section] = true;
+
+            alert("Section submitted successfully.");
+
+            this.updateDownloadButton(student);
+          };
+
+          const remarksBox = panel.querySelector(".gm-remarks-textarea");
+          const section = this.getSectionKey();
+
+          remarksBox.value = this.dataStore[student.id].remarks[section] || "";
+
+          remarksBox.addEventListener("input", () => {
+            this.dataStore[student.id].remarks[section] = remarksBox.value;
+          });
+
+          if (this.values.category === "Santhiya") {
+            this.afterRenderSanthiya(student);
+          }
+          if (this.values.category === "Music") {
+            this.afterRenderMusic(student);
+          }
+          if (this.values.category === "Rehat Maryada") {
+            this.afterRenderRehatMaryada(student);
+          }
+        },
+        renderSpiritualTabs(student) {
+          return `
+    <div class="gm-spiritual-tabs">
+
+      <div class="gm-tab-header">
+        <button class="gm-tab-btn active" data-tab="santhiya">Santhiya</button>
+        <button class="gm-tab-btn" data-tab="rehat">Rehat Maryada</button>
+      </div>
+
+      <div class="gm-tab-content" id="gmTabContent">
+        ${this.renderSanthiyaFields(student)}
+      </div>
+
+    </div>
+  `;
+        },
+        renderSanthiyaFields(student) {
+          const items = [
+            "Nitnem Santhiya",
+            "Sehaj Paath Sahib Santhiya",
+            "Sukhmani Sahib Santhiya",
+            "Akhand Paath Sahib Santhiya",
+            "Asa Di Var Santhiya",
+          ];
+
+          return `
+  <div class="gm-santhiya-wrap">
+    ${items
+      .map(
+        (name, i) => `
+      <div class="gm-santhiya-row">
+
+        <div class="gm-santhiya-head">
+          <div class="gm-santhiya-title">${name}</div>
+        </div>
+
+        <div class="gm-santhiya-body">
+          <div class="gm-santhiya-hint">Select an option</div>
+
+          <div class="gm-santhiya-yn">
+            <label><input type="radio" name="san_${student.id}_${i}" value="yes"> Yes</label>
+            <label><input type="radio" name="san_${student.id}_${i}" value="no"> No</label>
+          </div>
+
+          <br>
+
+          <div class="gm-santhiya-levels" style="display:none">
+            <div class="gm-santhiya-hint">Choose a level:</div>
+            <label><input type="radio" name="lvl_${student.id}_${i}" value="Beginner"> Beginner</label>
+            <label><input type="radio" name="lvl_${student.id}_${i}" value="Intermediate"> Intermediate</label>
+            <label><input type="radio" name="lvl_${student.id}_${i}" value="Advance"> Advance</label>
+          </div>
+            <div class="gm-santhiya-grade">Grade Achieved: —</div>
+          <button type="button" class="gm-clear-btn">Clear choice</button>
+
+        </div>
+      </div>
+    `,
+      )
+      .join("")}
+  </div>
+`;
+        },
+
+        renderMusicFields(student) {
+          return `
+  <div class="gm-music-wrap">
+
+     <!-- 1. Instrument Selection -->
+    <div class="gm-music-card" id="gmInstrumentCard">
+      <div class="gm-music-head">1. Select Instrument</div>
+
+      <div class="gm-music-inst-grid">
+        ${[
+          "Harmonium",
+          "Tabla",
+          "Dilruba",
+          "Sitar",
+          "Violin",
+          "Rabab",
+          "Ukulele",
+          "Taus",
+        ]
+          .map(
+            (n) => `
+          <label class="gm-modern-check">
+            <input type="radio" name="instrument" value="${n}">
+            ${n}
+          </label>
+        `,
+          )
+          .join("")}
+      </div>
+
+      <!-- Performance Section (Hidden Initially) -->
+      <div id="gmPerformanceSection" class="gm-performance-box">
+        <div class="gm-performance-title"></div>
+
+        <div class="gm-performance-options">
+          ${["Very Good", "Good", "Above Average", "Average"]
+            .map(
+              (p) => `
+            <label class="gm-modern-check">
+              <input type="radio" name="performance" value="${p}">
+              ${p}
+            </label>
+          `,
+            )
+            .join("")}
+        </div>
+      </div>
+
+    </div>
+
+
+
+    <!-- 2. Achievements (Primary 4) -->
+    <div class="gm-music-card">
+      <div class="gm-music-head">2. Achievements</div>
+
+      <div class="gm-music-inst-grid">
+        ${[
+          "Baisakhi",
+          "Prayag",
+          "Sant Samagam",
+          "Guru Purabs",
+          "Annual Day",
+          "Assembly",
+        ]
+          .map(
+            (n) => `
+  <label class="gm-modern-check">
+    <input type="checkbox" data-ach="${n}">
+    ${n}
+  </label>
+`,
+          )
+          .join("")}
+      </div>
+    </div>
+
+
+    <!-- 3. Music Test Marks -->
+<div class="gm-music-card">
+
+  <div class="gm-music-head">
+    3. Music Test Marks
+    <span class="gm-mark-sub">(Out of 50)</span>
+  </div>
+
+  <div class="gm-marks-grid">
+
+    <div class="gm-mark-box">
+      <div class="gm-mark-label">1. July</div>
+
+      <div class="gm-mark-input-wrap">
+        <input 
+          type="number"
+          id="musicJuly"
+          class="gm-mark-input"
+          max="50"
+          min="0"
+          placeholder="Enter marks">
+        <span class="gm-mark-total">/ 50</span>
+      </div>
+    </div>
+
+    <div class="gm-mark-box">
+      <div class="gm-mark-label">2. November</div>
+
+      <div class="gm-mark-input-wrap">
+        <input 
+          type="number"
+          id="musicNov"
+          class="gm-mark-input"
+          max="50"
+          min="0"
+          placeholder="Enter marks">
+        <span class="gm-mark-total">/ 50</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+    <!-- 5. Bani Gayan Section -->
+    <div class="gm-music-card">
+      <div class="gm-music-head">5. Bani Gayan</div>
+
+      <div class="gm-music-inst-grid">
+        ${[
+          "Japji Sahib",
+          "Jaap Sahib",
+          "Tav-Prasad Savaiye",
+          "Chaupai Sahib",
+          "Anand Sahib",
+          "Sodar",
+          "Arti",
+          "Asa Di Vaar",
+        ]
+          .map(
+            (n) => `
+          <label class="gm-modern-check">
+            <input type="checkbox" data-bani="${n}">
+            ${n}
+          </label>
+        `,
+          )
+          .join("")}
+      </div>
+    </div>
+
+  </div>
+  `;
+        },
+        renderRehatMaryadaFields(student) {
+          const items = [
+            "Respect for Sri Guru Granth Sahib Ji",
+            "Maryada of Going to Gurudwara Sahib",
+            "Conduct (Way of living)",
+            "Seva (Selfless Service)",
+            "Care of the Five Kakaar",
+            "Four Bajjar Kurehits",
+          ];
+
+          return `
+    <div class="gm-rehat-grid">
+      ${items
+        .map(
+          (name, i) => `
+        <div class="gm-rehat-card">
+
+          <div class="gm-rehat-title">${name}</div>
+
+          <div class="gm-rehat-options">
+            <label>
+              <input type="radio" name="rehat_${student.id}_${i}" value="yes">
+              Yes
+            </label>
+
+            <label>
+              <input type="radio" name="rehat_${student.id}_${i}" value="no">
+              No
+            </label>
+          </div>
+
+        </div>
+      `,
+        )
+        .join("")}
+    </div>
+  `;
+        },
+
+        afterRenderSanthiya(student) {
+          const store = this.dataStore[student.id];
+
+          document.querySelectorAll(".gm-santhiya-row").forEach((row, i) => {
+            const yes = row.querySelector('input[value="yes"]');
+            const no = row.querySelector('input[value="no"]');
+            const levels = row.querySelector(".gm-santhiya-levels");
+            const grade = row.querySelector(".gm-santhiya-grade");
+            const clearBtn = row.querySelector(".gm-clear-btn");
+
+            /* ===== RESTORE SAVED DATA ===== */
+            const saved = store.santhiya[i];
+            if (saved) {
+              if (saved.value === "yes") {
+                yes.checked = true;
+                levels.style.display = "flex";
+
+                if (saved.level) {
+                  const lv = levels.querySelector(
+                    `input[value="${saved.level}"]`,
+                  );
+                  if (lv) lv.checked = true;
+
+                  const map = {
+                    Beginner: "C",
+                    Intermediate: "B",
+                    Advance: "A",
+                  };
+                  grade.textContent = "Grade Achieved: " + map[saved.level];
+                }
+              }
+
+              if (saved.value === "no") {
+                no.checked = true;
+                levels.style.display = "none";
+                grade.textContent = "Grade Achieved: D";
+              }
+            }
+
+            /* ===== SAVE ===== */
+            yes.onchange = () => {
+              store.santhiya[i] = { value: "yes", level: null };
+              levels.style.display = "flex";
+              grade.textContent = "Grade Achieved: —";
+            };
+
+            no.onchange = () => {
+              store.santhiya[i] = { value: "no", level: null };
+              levels.style.display = "none";
+              grade.textContent = "Grade Achieved: D";
+            };
+
+            levels.querySelectorAll("input").forEach((lv) => {
+              lv.onchange = () => {
+                store.santhiya[i] = { value: "yes", level: lv.value };
+
+                const map = { Beginner: "C", Intermediate: "B", Advance: "A" };
+                grade.textContent = "Grade Achieved: " + map[lv.value];
+              };
+            });
+
+            clearBtn?.addEventListener("click", () => {
+              delete store.santhiya[i];
+
+              yes.checked = false;
+              no.checked = false;
+              levels.style.display = "none";
+              levels
+                .querySelectorAll("input")
+                .forEach((r) => (r.checked = false));
+              grade.textContent = "Grade Achieved: —";
+            });
+          });
+
+          this.bindAutoCheck(student);
+          this.updateDownloadButton(student);
+        },
+        afterRenderMusic(student) {
+          const store = this.dataStore[student.id].music;
+
+          /* =========================
+     Instrument Selection
+  ========================= */
+
+          const instrumentRadios = document.querySelectorAll(
+            "input[name='instrument']",
+          );
+          const performanceSection = document.getElementById(
+            "gmPerformanceSection",
+          );
+          const performanceTitle = document.querySelector(
+            ".gm-performance-title",
+          );
+
+          instrumentRadios.forEach((radio) => {
+            radio.addEventListener("change", () => {
+              store.instrument = radio.value;
+
+              performanceTitle.textContent = "Performance in " + radio.value;
+
+              performanceSection.classList.add("active");
+            });
+          });
+
+          /* =========================
+     Performance Selection
+  ========================= */
+
+          document
+            .querySelectorAll("input[name='performance']")
+            .forEach((r) => {
+              r.addEventListener("change", () => {
+                store.performance = r.value;
+              });
+            });
+
+          /* =========================
+     Achievements
+  ========================= */
+
+          document.querySelectorAll("[data-ach]").forEach((cb) => {
+            cb.addEventListener("change", () => {
+              store.achievements[cb.dataset.ach] = cb.checked;
+            });
+          });
+
+          /* =========================
+     School Participation
+  ========================= */
+
+          document.querySelectorAll("[data-extra]").forEach((cb) => {
+            cb.addEventListener("change", () => {
+              store.extra = store.extra || {};
+              store.extra[cb.dataset.extra] = cb.checked;
+            });
+          });
+
+          /* =========================
+     Bani Gayan
+  ========================= */
+
+          document.querySelectorAll("[data-bani]").forEach((cb) => {
+            cb.addEventListener("change", () => {
+              store.bani = store.bani || {};
+              store.bani[cb.dataset.bani] = cb.checked;
+            });
+          });
+
+          /* =========================
+     Marks
+  ========================= */
+
+          const julyInput = document.getElementById("musicJuly");
+          const novInput = document.getElementById("musicNov");
+
+          if (julyInput) {
+            julyInput.addEventListener("input", (e) => {
+              if (e.target.value > 50) e.target.value = 50;
+              store.july = e.target.value;
+            });
+          }
+
+          if (novInput) {
+            novInput.addEventListener("input", (e) => {
+              if (e.target.value > 50) e.target.value = 50;
+              store.november = e.target.value;
+            });
+          }
+        },
+        afterRenderRehatMaryada(student) {
+          const store = this.dataStore[student.id];
+
+          document.querySelectorAll(".gm-rehat-card").forEach((card, i) => {
+            const radios = card.querySelectorAll("input");
+
+            /* RESTORE */
+            const saved = store.rehat[i];
+            if (saved) {
+              const r = card.querySelector(`input[value="${saved}"]`);
+              if (r) r.checked = true;
+            }
+
+            /* SAVE */
+            radios.forEach((r) => {
+              r.addEventListener("change", () => {
+                store.rehat[i] = r.value;
+              });
+            });
+          });
+
+          this.bindAutoCheck(student);
+          this.updateDownloadButton(student);
+        },
+
+        drawTick(doc, x, y) {
+          const size = 4; // checkbox size
+          const overshoot = 0.8; // allow tick to extend slightly outside
+
+          const startX = x - overshoot + 0.8;
+          const startY = y + size / 2;
+
+          const midX = x + size / 2;
+          const midY = y + size + overshoot - 0.8;
+
+          const endX = x + size + overshoot - 0.8;
+          const endY = y - overshoot + 0.8;
+
+          doc.setLineWidth(0.9);
+          doc.line(startX, startY, midX, midY);
+          doc.line(midX, midY, endX, endY);
+        },
+        drawCheckbox(doc, x, y, checked) {
+          // light border
+          doc.setLineWidth(0.4);
+          doc.rect(x, y, 4.5, 4.5);
+
+          if (checked) {
+            // thin tick
+            doc.setLineWidth(0.6);
+
+            doc.line(x + 0.9, y + 2.5, x + 2, y + 3.6);
+            doc.line(x + 2, y + 3.6, x + 3.8, y + 1);
+          }
+        },
+        drawSectionHeading(doc, text, y, pageWidth) {
+          doc.setFillColor(240, 240, 240);
+          doc.roundedRect(20, y - 5, pageWidth - 40, 7, 2, 2, "F");
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+          doc.text(text, 25, y);
+        },
+
+        generateMusicPDF(student) {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF("p", "mm", "a4");
+
+          const store = this.dataStore[student.id];
+          const music = store.music || {};
+
+          const pageWidth = doc.internal.pageSize.getWidth();
+
+          const margin = 15;
+          let y = margin + 8;
+
+          const sectionGap = 6;
+          const itemGap = 10;
+          const rowGap = 9;
+
+          /* =========================
+   CENTERED LOGO + TITLE
+========================= */
+
+          const logo = new Image();
+          logo.src = "Akal-Academy.png";
+
+          const logoSize = 24; // bigger logo
+          const gap = 3; // space between logo and text
+
+          const title = "Akal Academy Baru Sahib";
+          const subtitle = "Music Department Report";
+          const subsubtitle = "(Students Individual Report - Nov 2025)";
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(16);
+
+          const titleWidth = doc.getTextWidth(title);
+
+          /* total block width */
+          const blockWidth = logoSize + gap + titleWidth;
+
+          /* center block */
+          const startX = (pageWidth - blockWidth) / 2;
+
+          /* draw logo */
+          doc.addImage(logo, "PNG", startX, y - 6, logoSize, logoSize);
+
+          /* draw title */
+          const textX = startX + logoSize + gap;
+
+          doc.text(title, textX, y);
+
+          y += 6;
+
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(13);
+          doc.text(subtitle, textX, y);
+
+          y += 5;
+
+          doc.setFontSize(11);
+          doc.setTextColor(90);
+          doc.text(subsubtitle, textX, y);
+
+          doc.setTextColor(0);
+
+          y += 12;
+
+          /* =========================
+        STUDENT INFO
+  ========================= */
+
+          doc.setFillColor(235, 238, 242);
+          doc.roundedRect(20, y - 6, pageWidth - 40, 10, 4, 4, "F");
+
+          doc.setFont("helvetica", "bold");
+          doc.text("Student:", 25, y);
+
+          doc.setFont("helvetica", "normal");
+          doc.text(student.name, 45, y);
+
+          doc.setFont("helvetica", "bold");
+          doc.text("Class:", pageWidth - 70, y);
+
+          doc.setFont("helvetica", "normal");
+          doc.text(
+            this.values.class + " " + this.values.section,
+            pageWidth - 50,
+            y,
+          );
+
+          y += 12;
+
+          /* =========================
+      SECTION HEADING
+  ========================= */
+
+          const drawHeading = (text) => {
+            doc.setFillColor(240, 240, 240);
+            doc.roundedRect(20, y - 5, pageWidth - 40, 7, 2, 2, "F");
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text(text, 25, y);
+
+            y += itemGap;
+
+            doc.setFont("helvetica", "normal");
+          };
+
+          /* =========================
+        CHECKBOX
+  ========================= */
+
+          const drawCheckbox = (doc, x, y, checked) => {
+            doc.rect(x, y, 4, 4);
+
+            if (checked) {
+              doc.setLineWidth(0.6);
+
+              doc.line(x + 0.8, y + 2.2, x + 1.8, y + 3.4);
+              doc.line(x + 1.8, y + 3.4, x + 3.4, y + 0.8);
+            }
+          };
+
+          /* =========================
+        1. INSTRUMENTS
+  ========================= */
+
+          drawHeading("1. Instruments");
+
+          const instruments = [
+            "Harmonium",
+            "Tabla",
+            "Dilruba",
+            "Sitar",
+            "Violin",
+            "Rabab",
+            "Ukulele",
+            "Taus",
+          ];
+
+          instruments.forEach((name, index) => {
+            const col = index % 4;
+            const row = Math.floor(index / 4);
+
+            const x = 25 + col * 42;
+            const yPos = y + row * rowGap;
+
+            drawCheckbox(doc, x, yPos - 4, music.instrument === name);
+
+            doc.text(name, x + 7, yPos);
+          });
+
+          y += Math.ceil(instruments.length / 4) * rowGap + sectionGap;
+
+          /* =========================
+        2. PERFORMANCE
+  ========================= */
+
+          drawHeading("2. Performance");
+
+          const performance = ["Very Good", "Good", "Above Average", "Average"];
+
+          performance.forEach((p, i) => {
+            const x = 25 + i * 42;
+            const yPos = y;
+
+            drawCheckbox(doc, x, yPos - 4, music.performance === p);
+
+            doc.text(p, x + 7, yPos);
+          });
+
+          y += rowGap + sectionGap;
+
+          /* =========================
+        3. ACHIEVEMENTS
+  ========================= */
+
+          drawHeading("3. Achievements");
+
+          const achievements = [
+            "Baisakhi",
+            "Prayag",
+            "Sant Samagam",
+            "Guru Purabs",
+            "Annual Day",
+            "Assembly",
+          ];
+
+          achievements.forEach((a, index) => {
+            const col = index % 2;
+            const row = Math.floor(index / 2);
+
+            const x = 25 + col * 85;
+            const yPos = y + row * rowGap;
+
+            drawCheckbox(doc, x, yPos - 4, music.achievements?.[a]);
+
+            doc.text(a, x + 7, yPos);
+          });
+
+          y += Math.ceil(achievements.length / 2) * rowGap + sectionGap;
+
+          /* =========================
+        4. BANI GAYAN
+  ========================= */
+
+          drawHeading("4. Bani Gayan");
+
+          const bani = [
+            "Japji Sahib",
+            "Jaap Sahib",
+            "Tav-Prasad Savaiye",
+            "Chaupai Sahib",
+            "Anand Sahib",
+            "Sodar",
+            "Arti",
+            "Asa Di Vaar",
+          ];
+
+          bani.forEach((b, index) => {
+            const col = index % 2;
+            const row = Math.floor(index / 2);
+
+            const x = 25 + col * 85;
+            const yPos = y + row * rowGap;
+
+            drawCheckbox(doc, x, yPos - 4, music.bani?.[b]);
+
+            doc.text(b, x + 7, yPos);
+          });
+
+          y += Math.ceil(bani.length / 2) * rowGap + sectionGap;
+
+          /* =========================
+        5. TEST MARKS
+  ========================= */
+
+          drawHeading("5. Music Test Marks (Out of 50)");
+
+          const july = music.july || "—";
+          const nov = music.november || "—";
+
+          doc.text("1. July: " + july + " / 50", 30, y);
+          y += itemGap;
+
+          doc.text("2. November: " + nov + " / 50", 30, y);
+
+          y += 9;
+
+          /* =========================
+        6. REMARKS
+  ========================= */
+
+          doc.setFont("helvetica", "bold");
+          doc.text("Remarks:", 20, y);
+
+          doc.setFont("helvetica", "normal");
+          y += itemGap;
+
+          const remarks = this.dataStore[student.id].remarks.music || "";
+
+          doc.setDrawColor(190);
+          doc.setFillColor(250, 250, 250);
+          doc.roundedRect(20, y - 4, pageWidth - 40, 22, 4, 4);
+
+          doc.text(remarks, 24, y + 4, { maxWidth: pageWidth - 50 });
+
+          y += 20;
+
+          /* =========================
+        7. SIGNATURE
+  ========================= */
+
+          const signX = 20;
+          const signY = y + 10;
+
+          doc.setDrawColor(120);
+          doc.line(signX, signY, signX + 60, signY);
+
+          doc.setFontSize(10);
+          doc.text("Divinity Coordinator", signX, signY + 6);
+
+          /* =========================
+        SAVE PDF
+  ========================= */
+
+          doc.save(student.name + "_Music_Report.pdf");
+        },
+        generateSpiritualPDF(student) {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF("p", "mm", "a4");
+
+          const store = this.dataStore[student.id];
+
+          const pageWidth = doc.internal.pageSize.getWidth();
+          const margin = 15;
+
+          let y = margin + 10;
+
+          /* ===== LOGO ===== */
+          const img = new Image();
+          img.src = "Akal-Academy.png";
+
+          doc.addImage(img, "PNG", 20, 10, 18, 18);
+
+          /* ===== HEADER ===== */
+
+          doc.addImage(img, "PNG", 20, 10, 18, 18);
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(16);
+          doc.text("Akal Academy Baru Sahib", pageWidth / 2, 18, {
+            align: "center",
+          });
+
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(12);
+          doc.text("Spiritual Development Assessment", pageWidth / 2, 25, {
+            align: "center",
+          });
+
+          /* Assessment label */
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+
+          doc.setFillColor(240, 240, 240);
+          doc.roundedRect(pageWidth / 2 - 25, 28, 50, 8, 2, 2, "F");
+
+          doc.text("Assessment: " + this.values.assessment, pageWidth / 2, 33, {
+            align: "center",
+          });
+
+          y = 48;
+
+          /* ===== STUDENT INFO ===== */
+
+          doc.setFillColor(238, 242, 247);
+          doc.roundedRect(15, y - 6, pageWidth - 30, 16, 4, 4, "F");
+
+          doc.setFontSize(11);
+
+          /* student name centered */
+          doc.setFont("helvetica", "bold");
+          doc.text("Student:  " + student.name, pageWidth / 2, y, {
+            align: "center",
+          });
+
+          /* class centered below */
+          doc.text(
+            "Class:  " + this.values.class + " " + this.values.section,
+            pageWidth / 2,
+            y + 6,
+            { align: "center" },
+          );
+
+          y += 20;
+
+          /* ======================================================
+   1. Santhiya Assessment
+====================================================== */
+
+          doc.setFillColor(245, 245, 245);
+          doc.rect(15, y - 5, pageWidth - 30, 8, "F");
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(12);
+          doc.text("1. Santhiya Assessment", 20, y);
+
+          y += 8;
+
+          const santhiyaNames = [
+            "Nitnem Santhiya",
+            "Sehaj Paath Sahib",
+            "Sukhmani Sahib",
+            "Akhand Paath Sahib",
+            "Asa Di Var",
+          ];
+
+          const tableX = 18;
+          const tableWidth = pageWidth - 36;
+          const rowHeight = 9;
+
+          const tableHeight = santhiyaNames.length * rowHeight + 6;
+
+          doc.setDrawColor(200);
+          doc.roundedRect(tableX, y, tableWidth, tableHeight, 3, 3);
+
+          let rowY = y + 6;
+
+          santhiyaNames.forEach((name, i) => {
+            const item = store.santhiya[i];
+
+            let grade = "-";
+
+            if (item) {
+              if (item.value === "no") grade = "D";
+              if (item.level === "Beginner") grade = "C";
+              if (item.level === "Intermediate") grade = "B";
+              if (item.level === "Advance") grade = "A";
+            }
+
+            doc.setFont("helvetica", "normal");
+
+            doc.text(i + 1 + ".", tableX + 4, rowY);
+            doc.text(name, tableX + 14, rowY);
+
+            doc.setFont("helvetica", "bold");
+            let levelText = "-";
+
+            if (item) {
+              if (item.value === "no") {
+                levelText = "D - Not Achieved";
+              }
+
+              if (item.level === "Beginner") {
+                levelText = "C - Beginner";
+              }
+
+              if (item.level === "Intermediate") {
+                levelText = "B - Intermediate";
+              }
+
+              if (item.level === "Advance") {
+                levelText = "A - Advance";
+              }
+            }
+
+            doc.text(levelText, tableX + tableWidth - 40, rowY);
+
+            /* row divider */
+            if (i !== santhiyaNames.length - 1) {
+              doc.setDrawColor(230);
+              doc.line(tableX + 2, rowY + 3, tableX + tableWidth - 2, rowY + 3);
+            }
+
+            rowY += rowHeight;
+          });
+
+          y += tableHeight + 10;
+
+          /* ======================================================
+   2. Rehat Maryada Observations
+====================================================== */
+
+          doc.setFillColor(245, 245, 245);
+          doc.rect(15, y - 5, pageWidth - 30, 8, "F");
+
+          doc.setFont("helvetica", "bold");
+          doc.text("2. Rehat Maryada Observations", 20, y);
+
+          y += 8;
+
+          const rehatItems = [
+            "Respect for Sri Guru Granth Sahib Ji",
+            "Maryada of Going to Gurudwara Sahib",
+            "Conduct (Way of living)",
+            "Seva (Selfless Service)",
+            "Care of the Five Kakaar",
+            "Four Bajjar Kurehits",
+          ];
+
+          const rTableHeight = rehatItems.length * rowHeight + 6;
+
+          doc.setDrawColor(200);
+          doc.roundedRect(tableX, y, tableWidth, rTableHeight, 3, 3);
+
+          let rY = y + 6;
+
+          rehatItems.forEach((name, i) => {
+            const val = store.rehat[i] || "-";
+
+            doc.setFont("helvetica", "normal");
+
+            doc.text(i + 1 + ".", tableX + 4, rY);
+            doc.text(name, tableX + 14, rY);
+
+            doc.setFont("helvetica", "bold");
+            doc.text(val.toUpperCase(), tableX + tableWidth - 18, rY);
+
+            if (i !== rehatItems.length - 1) {
+              doc.setDrawColor(230);
+              doc.line(tableX + 2, rY + 3, tableX + tableWidth - 2, rY + 3);
+            }
+
+            rY += rowHeight;
+          });
+
+          y += rTableHeight + 12;
+          /* ======================================================
+     3. Teacher Remarks
+  ====================================================== */
+
+          doc.setFillColor(245, 245, 245);
+          doc.rect(15, y - 5, pageWidth - 30, 8, "F");
+
+          doc.setFont("helvetica", "bold");
+          doc.text("3. Teacher Remarks", 20, y);
+
+          y += 10;
+
+          doc.setDrawColor(190);
+          doc.roundedRect(20, y - 4, 170, 28, 4, 4);
+
+          const remarks = this.dataStore[student.id].remarks.santhiya || "";
+
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(11);
+
+          doc.text(remarks, 25, y + 6, { maxWidth: 160 });
+
+          /* ======================================================
+   4. Signature Section
+====================================================== */
+
+          y += 50; // spacing after remarks
+
+          const signX = 25;
+          const signY = y;
+
+          /* signature line */
+          doc.setDrawColor(120);
+          doc.line(signX, signY, signX + 55, signY);
+
+          /* label */
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(10);
+          doc.text("Divinity Coordinator Signature", signX, signY + 6);
+
+          /* ===== FOOTER ===== */
+
+          doc.setFontSize(9);
+          doc.setTextColor(120);
+
+          doc.save(student.name + "_Spiritual_Report.pdf");
+        },
+        checkAllSectionsFilled(student) {
+          return { total: 0, filled: 0, complete: true };
+        },
+        updateDownloadButton(student) {
+          const btn = document.querySelector(".gm-download-btn");
+          const txt = document.querySelector(".gm-progress-text");
+          if (!btn) return;
+
+          const status = this.checkAllSectionsFilled(student);
+
+          if (txt) {
+            txt.textContent = `Filled ${status.filled} out of ${status.total}`;
+          }
+
+          btn.disabled = !status.complete;
+          btn.classList.toggle("enabled", status.complete);
+
+          btn.onclick = status.complete
+            ? () => {
+                if (this.values.category === "Music") {
+                  this.generateMusicPDF(student);
+                } else if (this.values.category === "Spiritual") {
+                  this.generateSpiritualPDF(student);
+                }
+              }
+            : null;
+        },
+
+        bindAutoCheck(student) {
+          document.querySelectorAll("input, textarea").forEach((el) => {
+            el.addEventListener("change", () =>
+              this.updateDownloadButton(student),
+            );
+            el.addEventListener("input", () =>
+              this.updateDownloadButton(student),
+            );
+          });
+
+          this.updateDownloadButton(student);
+        },
+        getSectionKey() {
+          if (this.values.category === "Music") return "music";
+
+          if (this.values.category === "Spiritual") {
+            const activeTab = document.querySelector(".gm-tab-btn.active");
+            if (!activeTab) return "santhiya";
+            return activeTab.dataset.tab === "rehat" ? "rehat" : "santhiya";
+          }
+
+          return "santhiya";
+        },
+      };
+    </script>
+  </body>
+</html>
